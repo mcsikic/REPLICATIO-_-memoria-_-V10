@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V8 FIXED — 感情 — multi-layered emotional drawing engine</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@200;400&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'JetBrains Mono', 'SF Mono', monospace;
+            background: #fafafa;
+            color: #1a1a1a;
+            line-height: 1.6;
+            font-size: 13px;
+            font-weight: 200;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 60px 40px;
+        }
+        
+        h1 {
+            font-size: 14px;
+            font-weight: 200;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 0.5px solid #e0e0e0;
+        }
+        
+        .version-info {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 40px;
+            padding: 10px;
+            background: #f0f8ff;
+            border-left: 3px solid #4CAF50;
+        }
+        
+        .mode-selector {
+            margin-bottom: 40px;
+            padding: 20px;
+            background: white;
+            border: 0.5px solid #e0e0e0;
+        }
+        
+        .mode-selector label {
+            font-size: 11px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #666;
+            margin-bottom: 10px;
+            display: block;
+        }
+        
+        .mode-options {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+        }
+        
+        .mode-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .mode-option input[type="radio"] {
+            width: 16px;
+            height: 16px;
+        }
+        
+        .mode-option label {
+            font-size: 12px;
+            margin: 0;
+            cursor: pointer;
+        }
+        
+        .form-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: white;
+            border: 0.5px solid #e0e0e0;
+        }
+        
+        .form-section h3 {
+            font-size: 11px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #666;
+            margin-bottom: 15px;
+        }
+        
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 0.5px solid #e0e0e0;
+            background: white;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 200;
+            margin-bottom: 10px;
+            transition: border-color 0.3s;
+        }
+        
+        select:hover, select:focus {
+            border-color: #1a1a1a;
+            outline: none;
+        }
+        
+        .slider-container {
+            margin-bottom: 20px;
+        }
+        
+        .slider-label {
+            font-size: 11px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #666;
+            margin-bottom: 10px;
+            display: block;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 2px;
+            background: #e0e0e0;
+            border-radius: 1px;
+            outline: none;
+            transition: background 0.3s;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #1a1a1a;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+        
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #1a1a1a;
+            cursor: pointer;
+            border-radius: 50%;
+            border: none;
+        }
+        
+        .slider-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+        }
+        
+        .slider-value {
+            font-size: 11px;
+            color: #999;
+            letter-spacing: 0.05em;
+        }
+        
+        .slider-display {
+            font-size: 20px;
+            font-weight: 200;
+            color: #1a1a1a;
+        }
+        
+        .upload-area {
+            border: 2px dashed #e0e0e0;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            background: white;
+            transition: border-color 0.3s;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            border-color: #1a1a1a;
+        }
+        
+        .upload-area.dragover {
+            border-color: #1a1a1a;
+            background: #f9f9f9;
+        }
+        
+        .upload-text {
+            font-size: 12px;
+            color: #666;
+            letter-spacing: 0.1em;
+        }
+        
+        #file-input {
+            display: none;
+        }
+        
+        button {
+            background: #1a1a1a;
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 400;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.23, 1, 0.320, 1);
+            width: 100%;
+        }
+        
+        button:hover {
+            background: #333;
+            transform: translateY(-1px);
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .progress-container {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            display: none;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #20c997);
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+        
+        .progress-text {
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+        
+        .results {
+            margin-top: 40px;
+            display: none;
+        }
+        
+        .results h3 {
+            font-size: 11px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .result-item {
+            background: white;
+            border: 0.5px solid #e0e0e0;
+            padding: 10px;
+            text-align: center;
+        }
+        
+        .result-item img {
+            max-width: 100%;
+            height: auto;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        .result-item img:hover {
+            transform: scale(1.02);
+        }
+        
+        .result-filename {
+            font-size: 10px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .download-link {
+            font-size: 10px;
+            color: #1a1a1a;
+            text-decoration: none;
+            letter-spacing: 0.05em;
+        }
+        
+        .download-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>V8 FIXED — 感情 — multi-layered emotional drawing engine</h1>
+        <div class="version-info">
+            ✓ V8 Fixed Hybrid Engine | MPS/CUDA Acceleration | Coordinate System Fixed | Enhanced Emotions | Progress Tracking
+        </div>
+        
+        <div class="mode-selector">
+            <label>processing mode</label>
+            <div class="mode-options">
+                <div class="mode-option">
+                    <input type="radio" id="single-emotion" name="mode" value="single" checked>
+                    <label for="single-emotion">single emotion (classic mode)</label>
+                </div>
+                <div class="mode-option">
+                    <input type="radio" id="multi-emotion" name="mode" value="multi">
+                    <label for="multi-emotion">multi-layered emotions (composite memory)</label>
+                </div>
+                <div class="mode-option">
+                    <input type="radio" id="neurological" name="mode" value="neurological">
+                    <label for="neurological">neurological memory (scientific mode)</label>
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-section" id="single-emotion-controls">
+            <h3>emotional state</h3>
+            <select id="emotion-select">
+                <option value="anxiety">anxiety — fragmentation & tremor</option>
+                <option value="melancholy">melancholy — gravitational drift</option>
+                <option value="euphoria">euphoria — explosive expansion</option>
+                <option value="dissolution">dissolution — entropy & decay</option>
+                <option value="tenderness">tenderness — soft breathing</option>
+                <option value="rage">rage — violent distortion</option>
+                <option value="nostalgia">nostalgia — fading grain</option>
+            </select>
+        </div>
+        
+        <div class="form-section" id="multi-emotion-controls" style="display: none;">
+            <h3>layered emotional states</h3>
+            <select id="emotion1-select">
+                <option value="anxiety">anxiety — fragmentation & tremor</option>
+                <option value="melancholy">melancholy — gravitational drift</option>
+                <option value="euphoria">euphoria — explosive expansion</option>
+                <option value="dissolution">dissolution — entropy & decay</option>
+                <option value="tenderness">tenderness — soft breathing</option>
+                <option value="rage">rage — violent distortion</option>
+                <option value="nostalgia">nostalgia — fading grain</option>
+            </select>
+            <select id="emotion2-select">
+                <option value="melancholy" selected>melancholy — gravitational drift</option>
+                <option value="anxiety">anxiety — fragmentation & tremor</option>
+                <option value="euphoria">euphoria — explosive expansion</option>
+                <option value="dissolution">dissolution — entropy & decay</option>
+                <option value="tenderness">tenderness — soft breathing</option>
+                <option value="rage">rage — violent distortion</option>
+                <option value="nostalgia">nostalgia — fading grain</option>
+            </select>
+        </div>
+        
+        <div class="form-section">
+            <div class="slider-container">
+                <label for="intensity" class="slider-label">intensity</label>
+                <input type="range" id="intensity" min="0" max="1" step="0.01" value="0.70">
+                <div class="slider-info">
+                    <span class="slider-value">subtle influence</span>
+                    <span class="slider-display" id="intensity-display">0.70</span>
+                    <span class="slider-value">complete transformation</span>
+                </div>
+            </div>
+            
+            <div class="slider-container">
+                <label for="randomness" class="slider-label">unpredictability → organic</label>
+                <input type="range" id="randomness" min="0" max="1" step="0.01" value="0.50">
+                <div class="slider-info">
+                    <span class="slider-value">mechanical</span>
+                    <span class="slider-display" id="randomness-display">0.50</span>
+                    <span class="slider-value">chaotic</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-section">
+            <h3>memory stages</h3>
+            <select id="stages-select">
+                <option value="4" selected>4 stages (complete arc)</option>
+                <option value="3">3 stages (abbreviated)</option>
+                <option value="2">2 stages (binary)</option>
+                <option value="1">1 stage (direct)</option>
+            </select>
+        </div>
+        
+        <div class="upload-area" id="upload-area">
+            <div class="upload-text">
+                Drag SVG file here<br>
+                or click to browse
+            </div>
+            <input type="file" id="file-input" accept=".svg" />
+        </div>
+        
+        <button id="process-btn" disabled>
+            Begin Neurological Processing
+        </button>
+        
+        <div class="progress-container" id="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-text" id="progress-text">Initializing...</div>
+        </div>
+        
+        <div class="results" id="results">
+            <h3>Generated Emotional Transformations</h3>
+            <div class="gallery" id="gallery"></div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        let currentJobId = null;
+        let pollInterval = null;
+        
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('file-input');
+        const processBtn = document.getElementById('process-btn');
+        const resultsDiv = document.getElementById('results');
+        const galleryDiv = document.getElementById('gallery');
+        const progressContainer = document.getElementById('progress-container');
+        const progressFill = document.getElementById('progress-fill');
+        const progressText = document.getElementById('progress-text');
+        
+        // Mode switching
+        const modeRadios = document.querySelectorAll('input[name="mode"]');
+        const singleControls = document.getElementById('single-emotion-controls');
+        const multiControls = document.getElementById('multi-emotion-controls');
+        
+        modeRadios.forEach(radio => {
+            radio.addEventListener('change', function() {
+                if (this.value === 'multi') {
+                    singleControls.style.display = 'none';
+                    multiControls.style.display = 'block';
+                } else {
+                    singleControls.style.display = 'block';
+                    multiControls.style.display = 'none';
+                }
+            });
+        });
+        
+        // Slider displays
+        const intensitySlider = document.getElementById('intensity');
+        const randomnessSlider = document.getElementById('randomness');
+        const intensityDisplay = document.getElementById('intensity-display');
+        const randomnessDisplay = document.getElementById('randomness-display');
+        
+        intensitySlider.addEventListener('input', function() {
+            intensityDisplay.textContent = this.value;
+        });
+        
+        randomnessSlider.addEventListener('input', function() {
+            randomnessDisplay.textContent = this.value;
+        });
+        
+        // File upload handling
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type === 'image/svg+xml') {
+                selectedFile = files[0];
+                updateUploadArea();
+            }
+        });
+        
+        fileInput.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                selectedFile = this.files[0];
+                updateUploadArea();
+            }
+        });
+        
+        function updateUploadArea() {
+            if (selectedFile) {
+                uploadArea.innerHTML = `
+                    <div class="upload-text">
+                        Selected: ${selectedFile.name}<br>
+                        <small>Click to change file</small>
+                    </div>
+                `;
+                processBtn.disabled = false;
+            }
+        }
+        
+        // Processing
+        processBtn.addEventListener('click', async function() {
+            if (!selectedFile) return;
+            
+            this.disabled = true;
+            resultsDiv.style.display = 'none';
+            galleryDiv.innerHTML = '';
+            progressContainer.style.display = 'block';
+            progressFill.style.width = '0%';
+            progressText.textContent = 'Starting transformation...';
+            
+            try {
+                const formData = new FormData();
+                formData.append('svg_file', selectedFile);
+                
+                // Get selected mode
+                const selectedMode = document.querySelector('input[name="mode"]:checked').value;
+                formData.append('mode', selectedMode);
+                
+                if (selectedMode === 'multi') {
+                    formData.append('emotion1', document.getElementById('emotion1-select').value);
+                    formData.append('emotion2', document.getElementById('emotion2-select').value);
+                } else {
+                    formData.append('emotion', document.getElementById('emotion-select').value);
+                }
+                
+                formData.append('intensity', intensitySlider.value);
+                formData.append('randomness', randomnessSlider.value);
+                formData.append('stages', document.getElementById('stages-select').value);
+                
+                if (selectedMode === 'neurological') {
+                    formData.append('neurological', 'true');
+                }
+                
+                // Start processing
+                const response = await fetch('http://localhost:8008/process_svg', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.job_id) {
+                    currentJobId = data.job_id;
+                    startPolling();
+                } else if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+            } catch (error) {
+                console.error('Processing error:', error);
+                alert('Processing error: ' + error.message);
+                resetUI();
+            }
+        });
+        
+        function startPolling() {
+            pollInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`http://localhost:8008/job_status/${currentJobId}`);
+                    const status = await response.json();
+                    
+                    // Update progress
+                    progressFill.style.width = `${status.progress || 0}%`;
+                    progressText.textContent = status.status || 'Processing...';
+                    
+                    if (status.status === 'complete') {
+                        clearInterval(pollInterval);
+                        showResults(status);
+                    } else if (status.status === 'error') {
+                        clearInterval(pollInterval);
+                        alert(`Error: ${status.error}`);
+                        resetUI();
+                    }
+                    
+                } catch (error) {
+                    console.error('Status check error:', error);
+                    clearInterval(pollInterval);
+                    resetUI();
+                }
+            }, 500);
+        }
+        
+        function showResults(data) {
+            progressContainer.style.display = 'none';
+            resultsDiv.style.display = 'block';
+            
+            if (data.generated_svgs && data.generated_svgs.length > 0) {
+                data.generated_svgs.forEach((filename, index) => {
+                    const resultItem = document.createElement('div');
+                    resultItem.className = 'result-item';
+                    
+                    const timestamp = Date.now();
+                    const img = document.createElement('img');
+                    img.src = `http://localhost:8008/svg/${filename}?t=${timestamp}`;
+                    img.alt = filename;
+                    img.onclick = () => window.open(`http://localhost:8008/svg/${filename}`, '_blank');
+                    
+                    const filenameDiv = document.createElement('div');
+                    filenameDiv.className = 'result-filename';
+                    filenameDiv.textContent = filename;
+                    
+                    const downloadLink = document.createElement('a');
+                    downloadLink.className = 'download-link';
+                    downloadLink.href = `http://localhost:8008/svg/${filename}`;
+                    downloadLink.download = filename;
+                    downloadLink.textContent = 'Download SVG';
+                    
+                    resultItem.appendChild(img);
+                    resultItem.appendChild(filenameDiv);
+                    resultItem.appendChild(downloadLink);
+                    galleryDiv.appendChild(resultItem);
+                });
+            }
+            
+            resetUI();
+        }
+        
+        function resetUI() {
+            processBtn.disabled = false;
+            progressContainer.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
